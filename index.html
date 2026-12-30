@@ -41,8 +41,9 @@ input::placeholder{color:#fff;opacity:1;text-transform:none}
 nav{display:flex;flex-wrap:wrap;gap:.4em;margin-top:1.2em}
 nav button{padding:.4em .6em}
 nav button[aria-current]{outline:3px solid #fff;outline-offset:2px}
-#code{display:block;transform:scaleY(2);transform-origin:0 0;height:2em;margin:.9em 0 .7em;font-size:1.41em;white-space:pre;text-align:center;color:#fff;user-select:all;-webkit-user-select:all}
+#code{display:block;transform:scaleY(2);transform-origin:0 0;height:1em;margin:.9em 0 1.7em;font-size:1.41em;white-space:pre;text-align:center;color:#fff;user-select:all;-webkit-user-select:all}
 .v{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#000}
 canvas{display:block;width:100%;image-rendering:pixelated}
 </style>
 </head>
@@ -56,7 +57,7 @@ const $=(t,a={},...k)=>{const e=document.createElement(t);for(const i in a)i in 
 const main=document.getElementById('p'),enc=new TextEncoder,un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0))
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'')
 const KEY='channel27',COL=['r','g','y','c','m']
-let D,pages=[],words=[],hand=[],timer,anim,blobs={}
+let D,pages=[],words=[],hand=[],timer,anim,finale,blobs={}
 const save=()=>{try{localStorage[KEY]=JSON.stringify({w:words,h:hand})}catch{}}
 const line=l=>{const d=$('div',{className:'l'});if(Array.isArray(l))for(const[t,c]of l)d.append($('span',{className:c},t));else{const m=l.match(/^\^(.)(.*)/);d.append(m?$('span',{className:m[1]},m[2]):l||' ')}return d}
 const block=(c,a)=>$('div',{className:c},...(a||[]).map(line))
@@ -100,6 +101,12 @@ function party(){
   if(!still)anim=setInterval(f,60)
   return c
 }
+function encore(){
+  const s=document.getElementById('end');if(!finale||!s||s.firstChild)return
+  s.append($('iframe',{src:`https://www.youtube.com/embed/${finale.song}?autoplay=1&playsinline=1&rel=0`,title:'The last song',allow:'autoplay; encrypted-media; picture-in-picture; fullscreen',referrerPolicy:'strict-origin-when-cross-origin'}))
+  if(finale.speech.length)s.append(block('b',finale.speech))
+  s.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
+}
 function show(i,focus){
   clearInterval(timer);clearInterval(anim)
   const p=pages[i],last=!!p.final,head=$('div',{className:'l'});let n=0
@@ -111,11 +118,14 @@ function show(i,focus){
   kids.push($('h1',{},$('span',{className:p.c},p.title)),block('t',p.a))
   if(p.media)kids.push(media(p.media))
   if(last){
-    const code=$('div',{id:'code'},' '),b=$('button',{className:'g',onclick:()=>navigator.clipboard.writeText(code.textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select it and copy')},'Copy the code')
+    const code=$('div',{id:'code'},' '),b=$('button',{className:'g',onclick:()=>{encore();navigator.clipboard.writeText(code.textContent).then(()=>b.textContent='Copied',()=>b.textContent='Select it and copy')}},'Copy the code')
     person()?unseal(p.x,words.join('+')).then(t=>code.textContent=t,()=>code.textContent=p.final):code.textContent=p.final
+    fetch('end.json').then(r=>r.json()).then(e=>unseal(e,words.join('+'))).then(t=>finale=JSON.parse(t)).catch(()=>{})
+    code.addEventListener('copy',()=>encore())
     kids.push(code,b,$('p'))
   }
   if(p.b)kids.push(block('b',p.b))
+  if(last)kids.push($('section',{id:'end'}))
   if(p.go)kids.push($('section',{},$('button',{className:'r',onclick:()=>show(1,1)},p.go)))
   if(p.token){
     const f=$('input',{id:'w',placeholder:'Type the word',autocomplete:'off',autocapitalize:'characters',spellcheck:false,'aria-label':'The word',value:words[i-1]||''}),b=$('button',{className:'y'},'REVEAL'),s=$('div',{id:'s',role:'status'})
